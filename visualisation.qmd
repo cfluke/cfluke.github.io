@@ -1,0 +1,14 @@
+---
+title: "Interactive Visualisation"
+---
+
+## Interactive star catalogue
+
+An interactive demonstration using Three.js.
+
+
+<iframe
+    src="visualisations/stars/"
+    style="width: 100%; height: 650px; border: none;"
+    title="Interactive star visualisation">
+</iframe>

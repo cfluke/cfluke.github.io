@@ -22,6 +22,10 @@ website:
       - href: publications.qmd
         text: Publications
 
+      - href: visualisation.qmd
+        text: Visualisations
+
+
 format:
   html:
     theme:
