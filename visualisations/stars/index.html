@@ -1,0 +1,341 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Three.js test</title>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "./three/three.module.js",
+        "three/addons/": "./three/"
+    }
+}
+</script>
+
+</head>
+
+<body>
+<div id="info"
+     style="
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        color: white;
+        background: rgba(0,0,0,0.6);
+        padding: 8px;
+        font-family: monospace;
+        z-index: 10;
+     ">
+    No star selected
+</div>
+
+
+<script type="module">
+
+    console.log("Loading Three.js");
+
+    // Import the required core modules and control files from three.js
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/OrbitControls.js';
+
+
+    // Function definitions
+
+   function s2line(x1, y1, z1, x2, y2, z2, colour = 0x00ff00) {
+
+       const points = [
+           new THREE.Vector3(x1, y1, z1),
+           new THREE.Vector3(x2, y2, z2)
+       ];
+
+       const geometry =
+           new THREE.BufferGeometry().setFromPoints(points);
+   
+       const material =
+           new THREE.LineBasicMaterial({
+               color: colour
+           });
+   
+       const line =
+           new THREE.Line(geometry, material);
+   
+       scene.add(line);
+   
+       return line;
+   }
+
+   function s2wcube(x1, y1, z1, x2, y2, z2, colour = 0xff00ff) {
+
+      s2line(x1,y1,z1, x2,y1,z1, colour);
+      s2line(x1,y2,z1, x2,y2,z1, colour);
+      s2line(x1,y1,z1, x1,y2,z1, colour);
+      s2line(x2,y1,z1, x2,y2,z1, colour);
+
+      s2line(x1,y1,z2, x2,y1,z2, colour);
+      s2line(x1,y2,z2, x2,y2,z2, colour);
+      s2line(x1,y1,z2, x1,y2,z2, colour);
+      s2line(x2,y1,z2, x2,y2,z2, colour);
+
+      s2line(x1,y1,z1, x1,y1,z2, colour);
+      s2line(x2,y1,z1, x2,y1,z2, colour);
+      s2line(x1,y2,z1, x1,y2,z2, colour);
+      s2line(x2,y2,z1, x2,y2,z2, colour);
+
+   }
+
+
+    // Create the scene
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+
+    // Window dimensions
+    const screenX = 0.6*window.innerWidth;
+    const screenY = 0.6*window.innerHeight;
+
+    // Create a camera: FOV, aspect, near, far
+    const camera = new THREE.PerspectiveCamera(
+        60,
+        screenX/screenY,
+        0.1,
+        100
+    );
+
+    // Starting point for the camera
+    camera.position.z = 10;
+
+    // Create the renderer
+    const renderer = new THREE.WebGLRenderer();
+
+    renderer.setSize(
+	screenX, 
+        screenY
+    );
+
+    // Add the controls for rotation, zooming
+    document.body.appendChild(renderer.domElement);
+    const controls = new OrbitControls(
+       camera,
+       renderer.domElement
+   );
+
+    // Create one white star
+    const geometry = new THREE.BufferGeometry();
+
+    // Define the number of items to be displayed
+    const numberElements   = 100;
+    const numberDimensions = 3;
+    const bufferLength     = numberElements*numberDimensions;
+
+
+    // Create the array ready to hold 3D coordinates
+    const positions = new Float32Array(
+        numberElements* numberDimensions
+    );
+    const temperatures = 
+	new Float32Array(numberElements);
+
+    const colours = new Float32Array(numberElements * 3);
+
+    const x1 = -5;
+    const x2 = +5;
+    const y1 = -2;
+    const y2 = +2;
+    const z1 = -1;
+    const z2 = +1;
+
+    for (let i = 0; i < numberElements; i++) {
+
+        positions[i * 3] =
+            (Math.random() - 0.5) * (x2-x1);   
+
+        positions[i * 3 + 1] =
+            (Math.random() - 0.5) * (y2-y1);    
+
+        positions[i * 3 + 2] =
+            (Math.random() - 0.5) * (z2-z1);    
+	
+	temperatures[i] = 3000 + Math.random() * 7000.0;
+ 
+        colours[i*3    ] = Math.random();
+        colours[i*3 + 1] = Math.random();
+        colours[i*3 + 2] = Math.random();
+    }
+
+    geometry.setAttribute(
+       'position',
+       new THREE.Float32BufferAttribute(
+           positions,
+           numberDimensions
+       )
+    );
+
+    geometry.setAttribute(
+	'color',
+	new THREE.Float32BufferAttribute(
+	   colours,
+	   3
+        )
+    );
+
+    const material = new THREE.PointsMaterial({
+        color: 0xffffff,	// Change this to tint
+        size: 0.1,		// 0.1
+        vertexColors: true,
+	sizeAttenuation: true
+    });
+
+    const star = new THREE.Points(geometry, material);
+
+    scene.add(star);
+
+
+    // Draw a bounding plane
+
+    s2wcube(x1,y1,z1, x2,y2,z2);
+
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+// Make points reasonably easy to select
+raycaster.params.Points.threshold = 0.8;
+
+
+let pointerDownX = 0;
+let pointerDownY = 0;
+
+renderer.domElement.addEventListener('pointerdown', (event) => {
+
+    pointerDownX = event.clientX;
+    pointerDownY = event.clientY;
+
+});
+
+renderer.domElement.addEventListener('pointerup', (event) => {
+
+    const pointerMovement = Math.hypot(
+        event.clientX - pointerDownX,
+        event.clientY - pointerDownY
+    );
+
+    if (pointerMovement > 5) {
+        return;
+    }
+
+    const rect =
+        renderer.domElement.getBoundingClientRect();
+
+    // Click position in pixels
+    const clickX = event.clientX - rect.left;
+    const clickY = event.clientY - rect.top;
+
+    const position =
+        geometry.getAttribute('position');
+
+    const projected =
+        new THREE.Vector3();
+
+    let closestStar = -1;
+    let closestDistance = Infinity;
+
+    for (let i = 0; i < position.count; i++) {
+
+        projected.set(
+            position.getX(i),
+            position.getY(i),
+            position.getZ(i)
+        );
+
+        // Convert the 3D star position into screen coordinates
+        projected.project(camera);
+
+        const screenX =
+            (projected.x + 1) * rect.width / 2;
+
+        const screenY =
+            (-projected.y + 1) * rect.height / 2;
+
+        const distance =
+            Math.hypot(
+                screenX - clickX,
+                screenY - clickY
+            );
+
+        if (distance < closestDistance) {
+            closestDistance = distance;
+            closestStar = i;
+        }
+    }
+
+    // Only select if the click was within 8 pixels
+
+if (closestDistance <= 8) {
+
+    const x = position.getX(closestStar);
+    const y = position.getY(closestStar);
+    const z = position.getZ(closestStar);
+
+    document.getElementById('info').innerHTML =
+        'Selected star: ' + closestStar + '<br>' +
+        'x: ' + x.toFixed(3) + '<br>' +
+        'y: ' + y.toFixed(3) + '<br>' +
+        'z: ' + z.toFixed(3);
+
+    highlight.position.set(x, y, z);
+    highlight.quaternion.copy(camera.quaternion);
+    highlight.visible = true;
+
+} else {
+
+    document.getElementById('info').textContent =
+        'No star selected';
+
+    highlight.visible = false;
+}
+
+
+});
+
+
+
+
+
+const highlightGeometry =
+    new THREE.RingGeometry(0.12, 0.16, 32);
+
+const highlightMaterial =
+    new THREE.MeshBasicMaterial({
+        color: 0xffff00,
+        side: THREE.DoubleSide,
+        depthTest: false
+    });
+
+const highlight =
+    new THREE.Mesh(
+        highlightGeometry,
+        highlightMaterial
+    );
+
+highlight.visible = false;
+
+scene.add(highlight);
+
+    // Draw the scene
+    function animate() {
+        controls.update();
+
+    if (highlight.visible) {
+        highlight.quaternion.copy(camera.quaternion);
+    }
+
+
+        renderer.render(scene, camera);
+    }
+
+renderer.setAnimationLoop(animate);
+</script>
+
+
+</body>
+</html>
