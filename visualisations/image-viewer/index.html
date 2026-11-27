@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astronomical Image Viewer Prototype</title>
+<style>
+/* ---------- Colour palette and global sizing ---------- */
+:root {
+  color-scheme: dark;
+  --bg: #0b0e14;
+  --panel: #151a23;
+  --panel2: #10141c;
+  --border: #303849;
+  --text: #edf2fb;
+  --muted: #a9b5c8;
+  --accent: #61dafb;
+  --black-handle: #ffb84d;
+  --white-handle: #61dafb;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-width: 320px; min-height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+body { padding: clamp(12px, 2vw, 24px); }
+/* ---------- Overall page and two-panel layout ---------- */
+.app { width: min(1180px, 100%); margin: 0 auto; }
+header { margin-bottom: 14px; }
+h1 { margin: 0 0 5px; font-size: clamp(1.25rem, 3vw, 1.8rem); }
+.subtitle { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 720px) 420px; gap: 16px; align-items: start; justify-content: center; }
+.panel { min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 25%); overflow: hidden; }
+.panel-heading { min-width: 0; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--border); background: var(--panel2); }
+.panel-heading h2 { margin: 0; font-size: 1rem; }
+.readout { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font: 0.82rem ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
+/* ---------- Image display ---------- */
+.image-wrap { display: grid; place-items: center; width: 100%; min-width: 0; min-height: 320px; overflow: hidden; background: #000; }
+#imageCanvas { display: block; width: 100%; max-width: 720px; height: auto; image-rendering: auto; cursor: crosshair; touch-action: none; }
+/* ---------- Histogram and control panel ---------- */
+.controls { min-width: 0; padding: 14px; display: grid; gap: 16px; }
+.histogram-wrap { position: relative; width: 390px; min-width: 390px; max-width: 390px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #080a0f; touch-action: none; }
+#histogramCanvas { display: block; width: 388px; min-width: 388px; max-width: 388px; height: 190px; cursor: crosshair; }
+.legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; margin-top: 5px; }
+.control-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.field { display: grid; gap: 6px; }
+.field label { color: var(--muted); font-size: 0.82rem; }
+.field output { font: 0.86rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+select, button { min-height: 42px; border-radius: 8px; border: 1px solid var(--border); background: #202736; color: var(--text); padding: 8px 10px; font: inherit; }
+button { cursor: pointer; }
+button:hover { background: #293247; }
+button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible { outline: 3px solid rgb(97 218 251 / 45%); outline-offset: 2px; }
+.actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.actions > * { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.help { color: var(--muted); font-size: 0.82rem; line-height: 1.45; margin: 0; }
+.status { min-width: 0; min-height: 1.2em; overflow-wrap: anywhere; word-break: break-word; color: var(--muted); font-size: 0.82rem; }
+/*
+  Stack the image and controls before the fixed-width panels become cramped.
+  This breakpoint also prevents long filenames and buttons from widening the
+  histogram panel.
+*/
+@media (max-width: 1240px) {
+  .layout { grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+  /* ---------- Image display ---------- */
+.image-wrap { min-height: 0; }
+  .layout > .panel:nth-child(2) { width: 420px; max-width: 100%; justify-self: center; }
+}
+@media (max-width: 460px) {
+  .histogram-wrap { width: 100%; min-width: 0; max-width: 100%; }
+  #histogramCanvas { width: 100%; min-width: 0; max-width: 100%; }
+}
+@media (max-width: 480px) {
+  body { padding: 8px; }
+  .control-grid, .actions { grid-template-columns: 1fr; }
+  #histogramCanvas { height: 170px; }
+}
+</style>
+</head>
+<body>
+<!--
+  Standalone astronomical image-viewer prototype
+
+  The page has two main panels:
+    1. An HTML canvas that displays the greyscale image.
+    2. A histogram and controls for changing the display mapping.
+
+  All image processing happens locally in the browser. No image is uploaded.
+-->
+<main class="app">
+  <header>
+    <h1>Astronomical image viewer</h1>
+    <p class="subtitle">Synthetic 512 × 512 floating-point greyscale image. Original pixel values are preserved while display mapping changes.</p>
+  </header>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="image-title">
+      <div class="panel-heading">
+        <h2 id="image-title">Image</h2>
+        <div class="readout">
+          <div id="imageInfo">512 × 512 pixels · 262,144 pixels total</div>
+          <div id="pixelReadout" aria-live="polite">x: –, y: –, value: –</div>
+        </div>
+      </div>
+      <div class="image-wrap">
+        <canvas id="imageCanvas" width="512" height="512" tabindex="0" aria-label="Synthetic astronomical image"></canvas>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="display-title">
+      <div class="panel-heading">
+        <h2 id="display-title">Histogram and display</h2>
+        <div id="rangeReadout" class="readout"></div>
+      </div>
+      <div class="controls">
+        <div>
+          <div class="histogram-wrap">
+            <canvas id="histogramCanvas" width="500" height="190" tabindex="0" aria-label="Interactive image histogram; drag the orange and blue markers"></canvas>
+          </div>
+          <div class="legend"><span>0.1 percentile</span><span>99.9 percentile</span></div>
+        </div>
+
+        <div class="control-grid">
+          <div class="field">
+            <label for="blackSlider">Black point</label>
+            <input id="blackSlider" type="range" min="0" max="1000" value="0">
+            <output id="blackOutput"></output>
+          </div>
+          <div class="field">
+            <label for="whiteSlider">White point</label>
+            <input id="whiteSlider" type="range" min="0" max="1000" value="1000">
+            <output id="whiteOutput"></output>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="stretchSelect">Intensity stretch</label>
+          <select id="stretchSelect">
+            <option value="linear">Linear</option>
+            <option value="sqrt">Square root</option>
+            <option value="log">Logarithmic</option>
+            <option value="asinh" selected>Asinh</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fileInput">Load PNG image</label>
+          <input id="fileInput" type="file" accept=".png,image/png">
+        </div>
+
+        <div class="actions">
+          <button id="autoButton" type="button">Auto limits</button>
+          <button id="newButton" type="button">New synthetic image</button>
+        </div>
+
+        <p class="help">Drag the orange and blue markers directly on the histogram, or use the sliders. The image updates immediately. Move the pointer across the image to inspect the original floating-point value.</p>
+        <div id="status" class="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // -------------------------------------------------------------------------
+  // Image dimensions and display constants
+  // -------------------------------------------------------------------------
+  // W and H are variables because a loaded PNG can have any dimensions.
+  // BINS controls the resolution of the displayed histogram.
+  let W = 512;
+  let H = 512;
+  const BINS = 256;
+  // Cache references to the page elements once. Repeated DOM lookups inside
+  // rendering loops would be unnecessary work.
+  const imageCanvas = document.getElementById('imageCanvas');
+  const imageCtx = imageCanvas.getContext('2d', { alpha: false });
+  const histogramCanvas = document.getElementById('histogramCanvas');
+  const histogramCtx = histogramCanvas.getContext('2d');
+  const blackSlider = document.getElementById('blackSlider');
+  const whiteSlider = document.getElementById('whiteSlider');
+  const blackOutput = document.getElementById('blackOutput');
+  const whiteOutput = document.getElementById('whiteOutput');
+  const stretchSelect = document.getElementById('stretchSelect');
+  const pixelReadout = document.getElementById('pixelReadout');
+  const imageInfo = document.getElementById('imageInfo');
+  const rangeReadout = document.getElementById('rangeReadout');
+  const status = document.getElementById('status');
+
+  // -------------------------------------------------------------------------
+  // Application state
+  // -------------------------------------------------------------------------
+  // pixels stores one original greyscale value per image pixel. Display
+  // stretches never overwrite this array; they only alter the rendered canvas.
+  let pixels = new Float32Array(W * H);
+  let sortedPixels = new Float32Array(W * H);
+  let histogram = new Uint32Array(BINS);
+  let histogramMin = 0;
+  let histogramMax = 1;
+  let blackPoint = 0;
+  let whitePoint = 1;
+  let seed = 12047;
+  let dragging = null;
+
+  // -------------------------------------------------------------------------
+  // Synthetic-image utilities
+  // -------------------------------------------------------------------------
+
+  // Small deterministic pseudo-random-number generator. Using a seed makes a
+  // synthetic image reproducible, which is useful for testing and debugging.
+  function mulberry32(initialSeed) {
+    let state = initialSeed >>> 0;
+    return function random() {
+      state += 0x6D2B79F5;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Convert two uniform random numbers into a normally distributed value by
+  // the Box-Muller transform. This produces the synthetic background noise.
+  function normalRandom(random) {
+    let u = 0;
+    let v = 0;
+    while (u === 0) u = random();
+    while (v === 0) v = random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  // Add an elliptical two-dimensional Gaussian source to the pixel array.
+  // Only pixels within five standard deviations are visited for efficiency.
+  function addGaussianSource(data, cx, cy, amplitude, sigmaX, sigmaY) {
+    const radiusX = Math.ceil(5 * sigmaX);
+    const radiusY = Math.ceil(5 * sigmaY);
+    const x0 = Math.max(0, Math.floor(cx - radiusX));
+    const x1 = Math.min(W - 1, Math.ceil(cx + radiusX));
+    const y0 = Math.max(0, Math.floor(cy - radiusY));
+    const y1 = Math.min(H - 1, Math.ceil(cy + radiusY));
+    const twoSigmaX2 = 2 * sigmaX * sigmaX;
+    const twoSigmaY2 = 2 * sigmaY * sigmaY;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        data[y * W + x] += amplitude * Math.exp(-(dx * dx / twoSigmaX2 + dy * dy / twoSigmaY2));
+      }
+    }
+  }
+
+  // Construct a test image containing a noisy, gently varying background plus
+  // compact and diffuse Gaussian sources.
+  function generateImage(nextSeed) {
+    pixels = new Float32Array(W * H);
+    const random = mulberry32(nextSeed);
+    const background = 1000;
+    const noiseSigma = 18;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const gradient = 0.09 * x + 0.035 * y;
+        pixels[y * W + x] = background + gradient + noiseSigma * normalRandom(random);
+      }
+    }
+    const sourceCount = 34;
+    for (let i = 0; i < sourceCount; i++) {
+      const cx = 18 + random() * (W - 36);
+      const cy = 18 + random() * (H - 36);
+      const amplitude = 120 + Math.pow(random(), 2.2) * 6500;
+      const sigma = 1.1 + random() * 3.8;
+      const ellipticity = 0.75 + random() * 0.5;
+      addGaussianSource(pixels, cx, cy, amplitude, sigma * ellipticity, sigma / ellipticity);
+    }
+    // One diffuse source to make the stretch controls visibly useful.
+    addGaussianSource(pixels, 350, 155, 420, 22, 14);
+    analyseImage();
+    autoLimits();
+    renderAll();
+    status.textContent = `Synthetic image seed: ${nextSeed}`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Image statistics and histogram
+  // -------------------------------------------------------------------------
+
+  // Return a percentile from the already sorted copy of the image pixels.
+  function percentile(fraction) {
+    const index = Math.max(0, Math.min(sortedPixels.length - 1, Math.floor(fraction * (sortedPixels.length - 1))));
+    return sortedPixels[index];
+  }
+
+  // -------------------------------------------------------------------------
+  // PNG loading
+  // -------------------------------------------------------------------------
+
+  // Decode a local PNG with the browser, convert RGB to one greyscale value,
+  // then pass the resulting Float32Array through the same analysis pipeline as
+  // the synthetic image. URL.createObjectURL avoids copying the entire file
+  // into a base64 data URL.
+  function loadPNG(file) {
+    if (!file || (file.type && file.type !== 'image/png')) {
+      status.textContent = 'Please choose a PNG image.';
+      return;
+    }
+
+    const objectURL = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = function() {
+      try {
+        W = image.naturalWidth;
+        H = image.naturalHeight;
+
+        if (!W || !H) throw new Error('The image has invalid dimensions.');
+
+        imageCanvas.width = W;
+        imageCanvas.height = H;
+
+        // A temporary off-screen canvas exposes the browser-decoded RGBA
+        // samples. Its dimensions exactly match the PNG, so no resampling occurs.
+        const temporaryCanvas = document.createElement('canvas');
+        temporaryCanvas.width = W;
+        temporaryCanvas.height = H;
+
+        const temporaryContext = temporaryCanvas.getContext('2d', {
+          willReadFrequently: true
+        });
+
+        if (!temporaryContext) throw new Error('A temporary canvas could not be created.');
+
+        temporaryContext.drawImage(image, 0, 0);
+        const rgba = temporaryContext.getImageData(0, 0, W, H).data;
+        pixels = new Float32Array(W * H);
+
+        for (let i = 0; i < pixels.length; i++) {
+          const red = rgba[i * 4];
+          const green = rgba[i * 4 + 1];
+          const blue = rgba[i * 4 + 2];
+          const alpha = rgba[i * 4 + 3] / 255;
+
+          // Rec. 709 luminance. For a true greyscale PNG, R = G = B.
+          const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+          pixels[i] = alpha * luminance;
+        }
+
+        analyseImage();
+        autoLimits();
+
+        // The image canvas has just changed intrinsic dimensions. Wait for the
+        // browser to recalculate the two-column layout before sizing the
+        // histogram canvas from getBoundingClientRect().
+        requestAnimationFrame(() => {
+          renderAll();
+          requestAnimationFrame(renderHistogram);
+        });
+
+        pixelReadout.textContent = 'x: –, y: –, value: –';
+        status.textContent = `${file.name} — ${W} × ${H} pixels (browser-decoded 8-bit display values)`;
+      } catch (error) {
+        status.textContent = `The PNG could not be processed: ${error.message}`;
+      } finally {
+        URL.revokeObjectURL(objectURL);
+      }
+    };
+
+    image.onerror = function() {
+      URL.revokeObjectURL(objectURL);
+      status.textContent = 'The selected PNG could not be decoded.';
+    };
+
+    image.src = objectURL;
+  }
+
+  // Sort a copy of the pixels, choose a robust 0.1–99.9 percentile histogram
+  // range, and count pixels into BINS equally spaced bins. The original pixel
+  // order is preserved in pixels for image rendering and coordinate lookup.
+  function analyseImage() {
+    sortedPixels = Float32Array.from(pixels);
+    sortedPixels.sort();
+    histogramMin = percentile(0.001);
+    histogramMax = percentile(0.999);
+    if (!(histogramMax > histogramMin)) histogramMax = histogramMin + 1;
+    histogram.fill(0);
+    const scale = BINS / (histogramMax - histogramMin);
+    for (let i = 0; i < pixels.length; i++) {
+      const bin = Math.floor((pixels[i] - histogramMin) * scale);
+      if (bin >= 0 && bin < BINS) histogram[bin]++;
+    }
+  }
+
+  // Pick useful initial black and white points without letting a handful of
+  // extreme pixels dominate the display.
+  function autoLimits() {
+    const median = percentile(0.5);
+    const low = percentile(0.01);
+    const high = percentile(0.995);
+    blackPoint = Math.max(histogramMin, low - 0.15 * (median - low));
+    whitePoint = Math.max(blackPoint + 1e-6, high);
+    syncSlidersFromValues();
+  }
+
+  function valueToSlider(value) {
+    return Math.round(1000 * (value - histogramMin) / (histogramMax - histogramMin));
+  }
+
+  function sliderToValue(value) {
+    return histogramMin + (Number(value) / 1000) * (histogramMax - histogramMin);
+  }
+
+  function syncSlidersFromValues() {
+    blackSlider.value = String(Math.max(0, Math.min(1000, valueToSlider(blackPoint))));
+    whiteSlider.value = String(Math.max(0, Math.min(1000, valueToSlider(whitePoint))));
+  }
+
+  // -------------------------------------------------------------------------
+  // Display mapping and rendering
+  // -------------------------------------------------------------------------
+
+  // Map a normalised value in [0,1] through the selected transfer function.
+  // The returned value is also in [0,1].
+  function applyStretch(value) {
+    const clamped = Math.max(0, Math.min(1, value));
+    switch (stretchSelect.value) {
+      case 'sqrt': return Math.sqrt(clamped);
+      case 'log': return Math.log1p(1000 * clamped) / Math.log1p(1000);
+      case 'asinh': return Math.asinh(10 * clamped) / Math.asinh(10);
+      default: return clamped;
+    }
+  }
+
+  // Convert each floating-point source pixel into an 8-bit greyscale display
+  // value. This creates a new RGBA frame but does not modify pixels.
+  function renderImage() {
+    const frame = imageCtx.createImageData(W, H);
+    const output = frame.data;
+    const denominator = Math.max(1e-12, whitePoint - blackPoint);
+    for (let i = 0; i < pixels.length; i++) {
+      const normalised = (pixels[i] - blackPoint) / denominator;
+      const grey = Math.round(255 * applyStretch(normalised));
+      const j = i * 4;
+      output[j] = grey;
+      output[j + 1] = grey;
+      output[j + 2] = grey;
+      output[j + 3] = 255;
+    }
+    imageCtx.putImageData(frame, 0, 0);
+  }
+
+  function markerX(value, width) {
+    return Math.max(0, Math.min(width, width * (value - histogramMin) / (histogramMax - histogramMin)));
+  }
+
+  // Draw the histogram at the current CSS size. The backing canvas is scaled
+  // for high-density displays while all drawing coordinates remain in CSS px.
+  function renderHistogram() {
+    const rect = histogramCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(rect.width * dpr));
+    const height = Math.max(1, Math.round(rect.height * dpr));
+    if (histogramCanvas.width !== width || histogramCanvas.height !== height) {
+      histogramCanvas.width = width;
+      histogramCanvas.height = height;
+    }
+    histogramCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cssW = rect.width;
+    const cssH = rect.height;
+    histogramCtx.clearRect(0, 0, cssW, cssH);
+    histogramCtx.fillStyle = '#080a0f';
+    histogramCtx.fillRect(0, 0, cssW, cssH);
+
+    let maxLog = 1;
+    for (const count of histogram) maxLog = Math.max(maxLog, Math.log1p(count));
+    histogramCtx.beginPath();
+    histogramCtx.moveTo(0, cssH);
+    for (let i = 0; i < BINS; i++) {
+      const x = (i / (BINS - 1)) * cssW;
+      const y = cssH - 10 - (Math.log1p(histogram[i]) / maxLog) * (cssH - 22);
+      histogramCtx.lineTo(x, y);
+    }
+    histogramCtx.lineTo(cssW, cssH);
+    histogramCtx.closePath();
+    histogramCtx.fillStyle = '#8d99ae';
+    histogramCtx.fill();
+
+    drawMarker(markerX(blackPoint, cssW), '#ffb84d', cssH, 'B');
+    drawMarker(markerX(whitePoint, cssW), '#61dafb', cssH, 'W');
+  }
+
+  function drawMarker(x, colour, height, label) {
+    histogramCtx.strokeStyle = colour;
+    histogramCtx.lineWidth = 2;
+    histogramCtx.beginPath();
+    histogramCtx.moveTo(x, 0);
+    histogramCtx.lineTo(x, height);
+    histogramCtx.stroke();
+    histogramCtx.fillStyle = colour;
+    histogramCtx.beginPath();
+    histogramCtx.moveTo(x - 7, 0);
+    histogramCtx.lineTo(x + 7, 0);
+    histogramCtx.lineTo(x, 11);
+    histogramCtx.closePath();
+    histogramCtx.fill();
+    histogramCtx.font = 'bold 11px system-ui';
+    histogramCtx.fillText(label, Math.min(x + 5, histogramCanvas.getBoundingClientRect().width - 14), 20);
+  }
+
+  function updateReadouts() {
+    blackOutput.value = blackPoint.toFixed(2);
+    whiteOutput.value = whitePoint.toFixed(2);
+    rangeReadout.textContent = `${blackPoint.toFixed(1)} → ${whitePoint.toFixed(1)}`;
+  }
+
+  function updateImageInfo() {
+    const pixelCount = W * H;
+    imageInfo.textContent = `${W.toLocaleString()} × ${H.toLocaleString()} pixels · ${pixelCount.toLocaleString()} pixels total`;
+  }
+
+  function renderAll() {
+    renderImage();
+    renderHistogram();
+    updateReadouts();
+    updateImageInfo();
+  }
+
+  // -------------------------------------------------------------------------
+  // User interaction
+  // -------------------------------------------------------------------------
+
+  // Convert slider positions back into scientific/display pixel values while
+  // ensuring that the black point always remains below the white point.
+  function setFromSliders(changed) {
+    let black = sliderToValue(blackSlider.value);
+    let white = sliderToValue(whiteSlider.value);
+    const minimumGap = (histogramMax - histogramMin) / 1000;
+    if (black >= white) {
+      if (changed === 'black') {
+        black = white - minimumGap;
+        blackSlider.value = String(valueToSlider(black));
+      } else {
+        white = black + minimumGap;
+        whiteSlider.value = String(valueToSlider(white));
+      }
+    }
+    blackPoint = black;
+    whitePoint = white;
+    renderAll();
+  }
+
+  function histogramPointerValue(event) {
+    const rect = histogramCanvas.getBoundingClientRect();
+    const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    return histogramMin + fraction * (histogramMax - histogramMin);
+  }
+
+  function updateDraggedMarker(event) {
+    const value = histogramPointerValue(event);
+    const minimumGap = (histogramMax - histogramMin) / 1000;
+    if (dragging === 'black') blackPoint = Math.min(value, whitePoint - minimumGap);
+    if (dragging === 'white') whitePoint = Math.max(value, blackPoint + minimumGap);
+    syncSlidersFromValues();
+    renderAll();
+  }
+
+  // Pointer events work with mouse, pen, and touch. The nearest histogram
+  // marker becomes the active marker and follows the pointer until release.
+  histogramCanvas.addEventListener('pointerdown', event => {
+    const rect = histogramCanvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const blackX = markerX(blackPoint, rect.width);
+    const whiteX = markerX(whitePoint, rect.width);
+    dragging = Math.abs(x - blackX) <= Math.abs(x - whiteX) ? 'black' : 'white';
+    histogramCanvas.setPointerCapture(event.pointerId);
+    updateDraggedMarker(event);
+  });
+  histogramCanvas.addEventListener('pointermove', event => {
+    if (dragging) updateDraggedMarker(event);
+  });
+  histogramCanvas.addEventListener('pointerup', event => {
+    dragging = null;
+    if (histogramCanvas.hasPointerCapture(event.pointerId)) histogramCanvas.releasePointerCapture(event.pointerId);
+  });
+  histogramCanvas.addEventListener('pointercancel', () => { dragging = null; });
+
+  blackSlider.addEventListener('input', () => setFromSliders('black'));
+  whiteSlider.addEventListener('input', () => setFromSliders('white'));
+  stretchSelect.addEventListener('change', renderAll);
+  document.getElementById('autoButton').addEventListener('click', () => { autoLimits(); renderAll(); status.textContent = 'Automatic percentile limits applied.'; });
+  document.getElementById('fileInput').addEventListener('change', event => {
+    const file = event.target.files && event.target.files[0];
+    if (file) loadPNG(file);
+    event.target.value = '';
+  });
+  document.getElementById('newButton').addEventListener('click', () => {
+    seed += 1;
+    W = 512;
+    H = 512;
+    imageCanvas.width = W;
+    imageCanvas.height = H;
+    generateImage(seed);
+  });
+
+  // Convert the pointer's CSS position back to native image coordinates. This
+  // remains correct even when a large PNG is scaled down for display.
+  function inspectPixel(event) {
+    const rect = imageCanvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(W - 1, Math.floor((event.clientX - rect.left) * W / rect.width)));
+    const y = Math.max(0, Math.min(H - 1, Math.floor((event.clientY - rect.top) * H / rect.height)));
+    const value = pixels[y * W + x];
+    pixelReadout.textContent = `x: ${x}, y: ${y}, value: ${value.toFixed(2)}`;
+  }
+  imageCanvas.addEventListener('pointermove', inspectPixel);
+  imageCanvas.addEventListener('pointerdown', inspectPixel);
+  imageCanvas.addEventListener('pointerleave', () => { pixelReadout.textContent = 'x: –, y: –, value: –'; });
+
+  // -------------------------------------------------------------------------
+  // Linked-view communication
+  // -------------------------------------------------------------------------
+  // The surrounding Quarto page forwards messages from the Three.js catalogue
+  // to this iframe. For the prototype, a selected star ID becomes the seed for
+  // a repeatable synthetic image. Selecting the same star therefore always
+  // recreates the same image. Later, this function can load a real PNG or FITS
+  // image associated with the selected catalogue object.
+  window.addEventListener('message', event => {
+    const message = event.data;
+
+    if (!message || message.type !== 'star-selected') return;
+
+    const starId = Number(message.starId);
+    if (!Number.isInteger(starId) || starId < 0) return;
+
+    seed = starId + 1;
+    W = 512;
+    H = 512;
+    imageCanvas.width = W;
+    imageCanvas.height = H;
+    generateImage(seed);
+
+    status.textContent = `Synthetic image for selected star ${starId}`;
+  });
+
+  window.addEventListener('resize', renderHistogram);
+
+  // Re-render whenever the histogram panel itself changes size. This catches
+  // layout changes caused by loading an image with a different aspect ratio,
+  // not just browser-window resize events.
+  // ResizeObserver catches panel-size changes caused by responsive layout,
+  // not merely changes to the browser window.
+  const histogramResizeObserver = new ResizeObserver(() => {
+    requestAnimationFrame(renderHistogram);
+  });
+  histogramResizeObserver.observe(document.querySelector('.histogram-wrap'));
+
+  generateImage(seed);
+})();
+</script>
+</body>
+</html>
