@@ -286,6 +286,15 @@ if (closestDistance <= 8) {
     highlight.quaternion.copy(camera.quaternion);
     highlight.visible = true;
 
+// Tell the surrounding Quarto page which star was selected. 
+    window.parent.postMessage( 
+       { 
+          type: 'star-selected', 
+          starId: closestStar 
+       }, 
+       window.location.origin 
+    );
+
 } else {
 
     document.getElementById('info').textContent =
