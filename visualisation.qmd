@@ -1,14 +1,260 @@
 ---
-title: "Interactive Visualisation"
+title: "Linked Astronomical Visualisations"
+page-layout: full
 ---
 
-## Interactive star catalogue
+Select a star in the catalogue to generate its corresponding demonstration image.
 
-An interactive demonstration using Three.js.
+<style>
+/*
+ * The column-screen Quarto container provides the available browser width.
+ * This inner container adds only a small margin at the left and right.
+ */
+.linked-view-container {
+    width: calc(100% - 2rem);
+    margin-left: 1rem;
+    margin-right: 1rem;
+}
 
+/*
+ * Place the two visualisations side by side.
+ *
+ * minmax(0, 1fr) is important: it allows both grid columns to shrink
+ * without an iframe or canvas forcing a column beyond its allocated width.
+ */
+.linked-viewers {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+
+    gap: 1rem;
+    width: 100%;
+    align-items: start;
+}
+
+/*
+ * Allow each grid item to shrink within its column.
+ */
+.linked-view {
+    min-width: 0;
+}
+
+/*
+ * Headings above each visualisation.
+ */
+.linked-view h2 {
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+    color: #1f55a5;
+    font-size: 1.35rem;
+}
+
+/*
+ * Both applications remain independent HTML documents embedded
+ * in this Quarto page.
+ */
+.linked-view iframe {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+
+    border: 1px solid #444;
+    border-radius: 8px;
+    background: #0b0e14;
+}
+
+/*
+ * The two applications require different vertical space.
+ */
+#star-viewer {
+    height: 760px;
+}
+
+#image-viewer {
+    height: 1100px;
+}
+
+/*
+ * Stack the visualisations on narrower screens. At these widths,
+ * side-by-side panels would not leave enough room for either application.
+ */
+@media (max-width: 1100px) {
+    .linked-view-container {
+        width: calc(100% - 1rem);
+        margin-left: 0.5rem;
+        margin-right: 0.5rem;
+    }
+
+    .linked-viewers {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #star-viewer {
+        height: 650px;
+    }
+
+    #image-viewer {
+        height: 1150px;
+    }
+}
+
+/*
+ * Use nearly all available width on a phone.
+ */
+@media (max-width: 600px) {
+    .linked-view-container {
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .linked-viewers {
+        gap: 1.5rem;
+    }
+
+    .linked-view h2 {
+        font-size: 1.15rem;
+    }
+
+    #star-viewer {
+        height: 520px;
+    }
+
+    #image-viewer {
+        height: 1250px;
+    }
+}
+</style>
+
+<!--
+The Quarto column-screen class deliberately breaks this region out of
+the normal centred reading column and makes the full screen width
+available to the linked visualisations.
+-->
+
+::: {.column-screen}
+
+<div class="linked-view-container">
+
+<div class="linked-viewers">
+
+<div class="linked-view">
+
+<h2>Interactive star catalogue</h2>
 
 <iframe
+    id="star-viewer"
     src="visualisations/stars/"
-    style="width: 100%; height: 650px; border: none;"
-    title="Interactive star visualisation">
+    title="Interactive star catalogue">
 </iframe>
+
+</div>
+
+<div class="linked-view">
+
+<h2>Selected star image</h2>
+
+<iframe
+    id="image-viewer"
+    src="visualisations/image-viewer/"
+    title="Astronomical image viewer">
+</iframe>
+
+</div>
+
+</div>
+
+</div>
+
+:::
+
+<script>
+document.addEventListener(
+    'DOMContentLoaded',
+    function () {
+
+        /*
+         * Obtain references to the two embedded applications.
+         */
+        const starViewer =
+            document.getElementById('star-viewer');
+
+        const imageViewer =
+            document.getElementById('image-viewer');
+
+        /*
+         * Listen for messages sent by embedded frames.
+         */
+        window.addEventListener(
+            'message',
+            function (event) {
+
+                /*
+                 * Only accept messages sent from this website.
+                 *
+                 * This prevents another website from sending arbitrary
+                 * messages to the image viewer.
+                 */
+                if (
+                    event.origin !==
+                    window.location.origin
+                ) {
+                    return;
+                }
+
+                /*
+                 * Only accept messages originating from the Three.js
+                 * star-catalogue iframe.
+                 */
+                if (
+                    event.source !==
+                    starViewer.contentWindow
+                ) {
+                    return;
+                }
+
+                /*
+                 * Ignore messages that are not star selections.
+                 */
+                if (
+                    !event.data ||
+                    event.data.type !== 'star-selected'
+                ) {
+                    return;
+                }
+
+                /*
+                 * Validate the selected star identifier before
+                 * forwarding it.
+                 */
+                const starId =
+                    Number(event.data.starId);
+
+                if (
+                    !Number.isInteger(starId) ||
+                    starId < 0
+                ) {
+                    return;
+                }
+
+                /*
+                 * Forward the selected star ID to the image viewer.
+                 *
+                 * The current image-viewer prototype uses the star ID
+                 * as a random seed, producing a different but repeatable
+                 * synthetic image for each selected star.
+                 */
+                imageViewer.contentWindow.postMessage(
+                    {
+                        type: 'star-selected',
+                        starId: starId
+                    },
+                    window.location.origin
+                );
+            }
+        );
+    }
+);
+</script>
+
