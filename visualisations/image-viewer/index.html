@@ -32,8 +32,32 @@ h1 { margin: 0 0 5px; font-size: clamp(1.25rem, 3vw, 1.8rem); }
 .panel-heading h2 { margin: 0; font-size: 1rem; }
 .readout { min-width: 0; overflow-wrap: anywhere; color: var(--muted); font: 0.82rem ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
 /* ---------- Image display ---------- */
+
 .image-wrap { display: grid; place-items: center; width: 100%; min-width: 0; min-height: 320px; overflow: hidden; background: #000; }
+
+/* --- ORIGINAL VERSION */
+/*
 #imageCanvas { display: block; width: 100%; max-width: 720px; height: auto; image-rendering: auto; cursor: crosshair; touch-action: none; }
+*/
+#imageCanvas {
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+
+    /*
+     * Display source pixels without interpolation when the canvas
+     * is enlarged or reduced.
+     */
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+
+    cursor: crosshair;
+    touch-action: none;
+}
+
+
+
 /* ---------- Histogram and control panel ---------- */
 .controls { min-width: 0; padding: 14px; display: grid; gap: 16px; }
 .histogram-wrap { position: relative; width: 390px; min-width: 390px; max-width: 390px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #080a0f; touch-action: none; }
@@ -114,7 +138,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
           <div class="histogram-wrap">
             <canvas id="histogramCanvas" width="500" height="190" tabindex="0" aria-label="Interactive image histogram; drag the orange and blue markers"></canvas>
           </div>
+<!--
           <div class="legend"><span>0.1 percentile</span><span>99.9 percentile</span></div>
+-->
+
+<div class="legend"> <span id="histogramMinimumLabel">Minimum</span> <span id="histogramRangeLabel">Pixel value</span> <span id="histogramMaximumLabel">Maximum</span> </div>
+
         </div>
 
         <div class="control-grid">
@@ -133,12 +162,28 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
         <div class="field">
           <label for="stretchSelect">Intensity stretch</label>
           <select id="stretchSelect">
-            <option value="linear">Linear</option>
+            <option value="linear" selected>Linear</option>
             <option value="sqrt">Square root</option>
             <option value="log">Logarithmic</option>
-            <option value="asinh" selected>Asinh</option>
+            <option value="asinh">Asinh</option>
           </select>
         </div>
+<div class="field">
+    <label for="histogramScaleSelect">
+        Histogram count scale
+    </label>
+
+    <select id="histogramScaleSelect">
+        <option value="linear" selected>
+            Linear
+        </option>
+
+        <option value="log">
+            Logarithmic
+        </option>
+    </select>
+</div>
+
 
         <div class="field">
           <label for="fileInput">Load PNG image</label>
@@ -173,6 +218,11 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
   // rendering loops would be unnecessary work.
   const imageCanvas = document.getElementById('imageCanvas');
   const imageCtx = imageCanvas.getContext('2d', { alpha: false });
+
+  // Do not interpolate between neighbouring pixels when the canvas 
+  // is displayed at a different size from its native pixel grid.  
+  imageCtx.imageSmoothingEnabled = false;
+
   const histogramCanvas = document.getElementById('histogramCanvas');
   const histogramCtx = histogramCanvas.getContext('2d');
   const blackSlider = document.getElementById('blackSlider');
@@ -180,9 +230,44 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
   const blackOutput = document.getElementById('blackOutput');
   const whiteOutput = document.getElementById('whiteOutput');
   const stretchSelect = document.getElementById('stretchSelect');
+/*
+ * Controls whether histogram bin counts are displayed using
+ * linear or logarithmic vertical scaling.
+ *
+ * This affects only the histogram visualisation. It does not
+ * modify the histogram counts or the displayed image.
+ */
+const histogramScaleSelect =
+    document.getElementById(
+        'histogramScaleSelect'
+    );
+
   const pixelReadout = document.getElementById('pixelReadout');
   const imageInfo = document.getElementById('imageInfo');
   const rangeReadout = document.getElementById('rangeReadout');
+/*
+ * Labels beneath the histogram x-axis.
+ *
+ * These change depending on whether the viewer is displaying
+ * a fixed-range 8-bit PNG or a floating-point synthetic image.
+ */
+const histogramMinimumLabel =
+    document.getElementById(
+        'histogramMinimumLabel'
+    );
+
+const histogramRangeLabel =
+    document.getElementById(
+        'histogramRangeLabel'
+    );
+
+const histogramMaximumLabel =
+    document.getElementById(
+        'histogramMaximumLabel'
+    );
+
+
+
   const status = document.getElementById('status');
 
   // -------------------------------------------------------------------------
@@ -199,6 +284,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
   let whitePoint = 1;
   let seed = 12047;
   let dragging = null;
+
+/* * Records the type of image data currently being displayed. * * 'synthetic': * Floating-point image values with a data-dependent histogram range. * * 'png8': * Browser-decoded PNG values with a fixed histogram range of 0–255. */ 
+  let imageDataMode = 'synthetic';
 
   // -------------------------------------------------------------------------
   // Synthetic-image utilities
@@ -250,6 +338,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
   // Construct a test image containing a noisy, gently varying background plus
   // compact and diffuse Gaussian sources.
   function generateImage(nextSeed) {
+    imageDataMode = 'synthetic';
     pixels = new Float32Array(W * H);
     const random = mulberry32(nextSeed);
     const background = 1000;
@@ -310,6 +399,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
         H = image.naturalHeight;
 
         if (!W || !H) throw new Error('The image has invalid dimensions.');
+        imageDataMode = 'png8';
 
         imageCanvas.width = W;
         imageCanvas.height = H;
@@ -324,9 +414,16 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
           willReadFrequently: true
         });
 
+/*
+ * Do not interpolate PNG pixels when copying the decoded image
+ * into the temporary canvas.
+ */
+temporaryContext.imageSmoothingEnabled = false;
+
+
         if (!temporaryContext) throw new Error('A temporary canvas could not be created.');
 
-        temporaryContext.drawImage(image, 0, 0);
+        temporaryContext.drawImage(image, 0, 0, W, H);
         const rgba = temporaryContext.getImageData(0, 0, W, H).data;
         pixels = new Float32Array(W * H);
 
@@ -334,11 +431,29 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
           const red = rgba[i * 4];
           const green = rgba[i * 4 + 1];
           const blue = rgba[i * 4 + 2];
-          const alpha = rgba[i * 4 + 3] / 255;
+if (
+    red === green &&
+    green === blue
+) {
+    /*
+     * This is a true greyscale pixel.
+     *
+     * Preserve the channel value directly, without performing
+     * a floating-point luminance calculation.
+     */
+    pixels[i] = red;
 
-          // Rec. 709 luminance. For a true greyscale PNG, R = G = B.
-          const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-          pixels[i] = alpha * luminance;
+} else {
+    /*
+     * This is an RGB pixel rather than a true greyscale pixel.
+     * Convert it to Rec. 709 luminance.
+     */
+    pixels[i] =
+        0.2126 * red +
+        0.7152 * green +
+        0.0722 * blue;
+}
+
         }
 
         analyseImage();
@@ -372,6 +487,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
   // Sort a copy of the pixels, choose a robust 0.1–99.9 percentile histogram
   // range, and count pixels into BINS equally spaced bins. The original pixel
   // order is preserved in pixels for image rendering and coordinate lookup.
+/*
   function analyseImage() {
     sortedPixels = Float32Array.from(pixels);
     sortedPixels.sort();
@@ -385,9 +501,145 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
       if (bin >= 0 && bin < BINS) histogram[bin]++;
     }
   }
+*/
+
+
+/*
+ * Analyse the current image and construct its histogram.
+ *
+ * PNG mode:
+ *     Use 256 bins covering the fixed 8-bit range 0–255.
+ *
+ * Synthetic mode:
+ *     Use 256 bins across a percentile-based floating-point range.
+ */
+function analyseImage() {
+
+    /*
+     * Keep a sorted copy for percentile calculations.
+     *
+     * The original pixels array remains in image-coordinate order.
+     */
+    sortedPixels =
+        Float32Array.from(pixels);
+
+    sortedPixels.sort();
+
+    histogram.fill(0);
+
+    if (imageDataMode === 'png8') {
+
+        /*
+         * Browser-decoded PNG values use the fixed 8-bit range.
+         */
+        histogramMin = 0;
+        histogramMax = 255;
+
+        for (let i = 0; i < pixels.length; i++) {
+
+            /*
+             * Assign each integer value directly to its corresponding bin:
+             *
+             * value 0   → histogram[0]
+             * value 100 → histogram[100]
+             * value 150 → histogram[150]
+             * value 255 → histogram[255]
+             */
+            const bin = Math.max(
+                0,
+                Math.min(
+                    255,
+                    Math.trunc(pixels[i])
+                )
+            );
+
+            histogram[bin]++;
+        }
+
+    } else {
+
+        /*
+         * Synthetic images contain floating-point values that are not
+         * restricted to 0–255.
+         *
+         * Use percentiles to prevent a few unusually bright pixels from
+         * making the useful part of the histogram too narrow.
+         */
+        histogramMin =
+            percentile(0.001);
+
+        histogramMax =
+            percentile(0.999);
+
+        if (!(histogramMax > histogramMin)) {
+            histogramMax =
+                histogramMin + 1;
+        }
+
+        const scale =
+            BINS /
+            (histogramMax - histogramMin);
+
+        for (let i = 0; i < pixels.length; i++) {
+
+            const bin =
+                Math.floor(
+                    (pixels[i] - histogramMin) *
+                    scale
+                );
+
+            /*
+             * Pixels outside the percentile range are intentionally
+             * excluded from the displayed histogram.
+             */
+            if (
+                bin >= 0 &&
+                bin < BINS
+            ) {
+                histogram[bin]++;
+            }
+        }
+    }
+
+
+let totalHistogramCount = 0;
+
+for (let i = 0; i < BINS; i++) {
+    totalHistogramCount += histogram[i];
+}
+
+console.log(
+    'Image dimensions:',
+    W,
+    'x',
+    H
+);
+
+console.log(
+    'Expected pixel count:',
+    W * H
+);
+
+console.log(
+    'Histogram pixel count:',
+    totalHistogramCount
+);
+
+
+
+
+/* * Diagnostic: print every non-empty histogram bin. */ 
+
+console.log('Non-zero histogram bins:'); for (let i = 0; i < BINS; i++) { if (histogram[i] > 0) { console.log( 'Bin', i, 'Count', histogram[i] ); } }
+
+
+}
+
+
 
   // Pick useful initial black and white points without letting a handful of
   // extreme pixels dominate the display.
+/*
   function autoLimits() {
     const median = percentile(0.5);
     const low = percentile(0.01);
@@ -396,6 +648,81 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
     whitePoint = Math.max(blackPoint + 1e-6, high);
     syncSlidersFromValues();
   }
+
+function autoLimits() {
+
+    blackPoint = 0; 
+    whitePoint = 255;
+
+    syncSlidersFromValues();
+}
+*/
+
+/*
+ * Choose initial black and white display points.
+ *
+ * PNG mode:
+ *     Use the complete fixed 8-bit range.
+ *
+ * Synthetic mode:
+ *     Use percentile-based limits appropriate for floating-point data.
+ */
+function autoLimits() {
+
+    if (imageDataMode === 'png8') {
+
+        /*
+         * Preserve the complete browser-decoded PNG range.
+         */
+        blackPoint = 0;
+        whitePoint = 255;
+
+    } else {
+
+        /*
+         * Synthetic image values are not restricted to 0–255.
+         *
+         * Use robust percentile limits so a few bright sources do not
+         * dominate the display range.
+         */
+        const median =
+            percentile(0.5);
+
+        const low =
+            percentile(0.01);
+
+        const high =
+            percentile(0.995);
+
+        blackPoint =
+            Math.max(
+                histogramMin,
+                low - 0.15 * (median - low)
+            );
+
+        whitePoint =
+            Math.min(
+                histogramMax,
+                high
+            );
+
+        /*
+         * Protect against an empty or zero-width display interval.
+         */
+        if (!(whitePoint > blackPoint)) {
+            whitePoint =
+                blackPoint + 1;
+        }
+    }
+
+    /*
+     * Move the sliders to match the newly selected values.
+     */
+    syncSlidersFromValues();
+}
+
+
+
 
   function valueToSlider(value) {
     return Math.round(1000 * (value - histogramMin) / (histogramMax - histogramMin));
@@ -466,8 +793,30 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
     histogramCtx.fillStyle = '#080a0f';
     histogramCtx.fillRect(0, 0, cssW, cssH);
 
+/*
     let maxLog = 1;
     for (const count of histogram) maxLog = Math.max(maxLog, Math.log1p(count));
+*/
+/*
+ * Find the largest raw bin count.
+ *
+ * The histogram-scale control determines whether this maximum
+ * is used directly or transformed logarithmically.
+ */
+let maximumCount = 1;
+
+for (const count of histogram) {
+
+    maximumCount = Math.max(
+        maximumCount,
+        count
+    );
+}
+
+
+
+
+/*
     histogramCtx.beginPath();
     histogramCtx.moveTo(0, cssH);
     for (let i = 0; i < BINS; i++) {
@@ -479,6 +828,95 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
     histogramCtx.closePath();
     histogramCtx.fillStyle = '#8d99ae';
     histogramCtx.fill();
+*/
+
+/*
+ * Draw each histogram bin as an independent rectangle.
+ *
+ * Because BINS is 256 and the histogram range is 0–255:
+ *
+ *   histogram[0]   represents pixel value 0
+ *   histogram[100] represents pixel value 100
+ *   histogram[150] represents pixel value 150
+ *   histogram[255] represents pixel value 255
+ *
+ * No lines are drawn between adjacent bins, so the histogram
+ * does not visually interpolate between populated values.
+ */
+const binWidth =
+    cssW / BINS;
+
+histogramCtx.fillStyle =
+    '#8d99ae';
+
+for (let i = 0; i < BINS; i++) {
+
+    /*
+     * Logarithmic vertical scaling makes bins with smaller counts
+     * easier to see. It changes only the displayed bar height.
+     * It does not alter the underlying pixel counts.
+     */
+/*
+    const fraction =
+        Math.log1p(histogram[i]) /
+        maxLog;
+
+    const barHeight =
+        fraction *
+        (cssH - 22);
+*/
+/*
+ * Calculate the displayed bar-height fraction.
+ *
+ * Linear:
+ *     Height is directly proportional to the raw bin count.
+ *
+ * Logarithmic:
+ *     log(1 + count) reveals less-populated bins while safely
+ *     mapping a zero count to zero height.
+ */
+let fraction;
+
+if (
+    histogramScaleSelect.value === 'log'
+) {
+    fraction =
+        Math.log1p(histogram[i]) /
+        Math.log1p(maximumCount);
+
+} else {
+    fraction =
+        histogram[i] /
+        maximumCount;
+}
+
+const barHeight =
+    fraction *
+    (cssH - 22);
+
+
+    const x =
+        i * binWidth;
+
+    const y =
+        cssH -
+        10 -
+        barHeight;
+
+    /*
+     * Draw one rectangle for this bin.
+     *
+     * The slight horizontal overlap avoids tiny gaps caused by
+     * fractional screen-pixel widths.
+     */
+    histogramCtx.fillRect(
+        Math.floor(x),
+        Math.floor(y),
+        Math.ceil(binWidth) + 1,
+        Math.ceil(barHeight)
+    );
+}
+
 
     drawMarker(markerX(blackPoint, cssW), '#ffb84d', cssH, 'B');
     drawMarker(markerX(whitePoint, cssW), '#61dafb', cssH, 'W');
@@ -502,6 +940,46 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
     histogramCtx.fillText(label, Math.min(x + 5, histogramCanvas.getBoundingClientRect().width - 14), 20);
   }
 
+/*
+ * Update the labels beneath the histogram to describe the
+ * current x-axis range.
+ */
+function updateHistogramLabels() {
+
+    if (imageDataMode === 'png8') {
+
+        /*
+         * Browser-decoded PNG values use the fixed 8-bit range.
+         */
+        histogramMinimumLabel.textContent =
+            '0';
+
+        histogramRangeLabel.textContent =
+            '8-bit pixel value';
+
+        histogramMaximumLabel.textContent =
+            '255';
+
+    } else {
+
+        /*
+         * Synthetic images use a data-dependent floating-point range.
+         *
+         * Display one decimal place so the labels remain readable.
+         */
+        histogramMinimumLabel.textContent =
+            histogramMin.toFixed(1);
+
+        histogramRangeLabel.textContent =
+            'Synthetic pixel value';
+
+        histogramMaximumLabel.textContent =
+            histogramMax.toFixed(1);
+    }
+}
+
+
+
   function updateReadouts() {
     blackOutput.value = blackPoint.toFixed(2);
     whiteOutput.value = whitePoint.toFixed(2);
@@ -518,6 +996,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
     renderHistogram();
     updateReadouts();
     updateImageInfo();
+    updateHistogramLabels();
   }
 
   // -------------------------------------------------------------------------
@@ -582,6 +1061,20 @@ button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-vi
   blackSlider.addEventListener('input', () => setFromSliders('black'));
   whiteSlider.addEventListener('input', () => setFromSliders('white'));
   stretchSelect.addEventListener('change', renderAll);
+
+/*
+ * Redraw only the histogram when its count-scale mode changes.
+ *
+ * The histogram counts and displayed image remain unchanged.
+ */
+histogramScaleSelect.addEventListener(
+    'change',
+    renderHistogram
+);
+
+
+
+
   document.getElementById('autoButton').addEventListener('click', () => { autoLimits(); renderAll(); status.textContent = 'Automatic percentile limits applied.'; });
   document.getElementById('fileInput').addEventListener('change', event => {
     const file = event.target.files && event.target.files[0];
