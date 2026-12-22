@@ -1,0 +1,39 @@
+---
+title: "AstroTopology"
+toc: false
+page-layout: full
+css: ../../experiments.css
+title-block-style: none
+---
+
+::: {.experiment-header}
+
+![](../icons/astrotopology.png){.experiment-icon width="120px"}
+
+::: {.experiment-header-text}
+
+# AstroTopology
+
+*Exploring astronomical images through topological representations*
+
+:::
+
+:::
+
+## Background
+
+Astronomical images contain structures that may be difficult to recognise through conventional intensity and colour mappings. AstroTopology explores topology-inspired representations as an alternative way to examine those structures.
+
+## The Experiment
+
+The experiment investigates how topological mappings can offer different views of image structure. It is an exploratory visualisation interface, not a replacement for quantitative astronomical analysis.
+
+## Launch AstroTopology
+
+**Interactive prototype coming soon.**
+
+The application will be linked here once its files have been added and tested on the website.
+
+## Development Status
+
+AstroTopology is an experimental prototype. Its interface and functionality may change as development continues.

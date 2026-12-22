@@ -1,0 +1,20 @@
+---
+title: "Experiments"
+toc: false
+page-layout: full
+css: experiments.css
+---
+
+This page collects experimental approaches to astronomical visualisation, exploring unconventional interfaces and interactions with astronomical data.
+
+::: {.experiments-catalogue}
+
+| Icon | Experiment | Description | Explore |
+|---|---|---|---|
+| ![](experiments/icons/astrostomp.png){width="60px"} | **AstroStomp** | Astronomical image processing inspired by guitar effects pedals. | [Launch](experiments/astrostomp/index.qmd) |
+| ![](experiments/icons/astriage.png){width="60px"} | **Astriage** | Branching exploration of alternative astronomical image representations. | [Launch](experiments/astriage/index.qmd) |
+| ![](experiments/icons/astrotopology.png){width="60px"} | **AstroTopology** | Exploring astronomical images through topological representations. | [Launch](experiments/astrotopology/index.qmd) |
+| ![](experiments/icons/riffcosmos.png){width="60px"} | **RiffCosmos** | Exploring cosmic evolution through musical riffs. | [Launch](experiments/riffcosmos/index.qmd) |
+| ![](experiments/icons/sagredovis.png){width="60px"} | **SagredoVis** | Conversational astronomical visualisation inspired by Galileo's Sagredo. | [Launch](experiments/sagredovis/index.qmd) |
+
+:::

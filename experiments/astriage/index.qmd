@@ -1,0 +1,55 @@
+---
+title: "Astriage"
+toc: false
+page-layout: full
+css: ../../experiments.css
+title-block-style: none
+---
+
+::: {.experiment-header}
+
+![](../icons/astriage.png){.experiment-icon width="120px"}
+
+::: {.experiment-header-text}
+
+# Astriage
+
+*Branching exploration of astronomical image representations*
+
+:::
+
+:::
+
+## Background
+
+Astronomical images can be represented and processed in many
+different ways. Each representation may reveal different features
+or structures within the underlying data.
+
+Astriage explores an alternative approach to astronomical image
+visualisation in which users can create and compare multiple
+representations without losing their earlier work.
+
+## The Experiment
+
+Astriage provides a branching exploration interface.
+
+Starting from an astronomical image, users can apply different
+visual transformations and create alternative representations.
+
+Rather than following a single sequence of operations, the
+interface preserves the history of transformations as a tree.
+
+This allows different visualisation paths to be explored
+and compared.
+
+## Launch Astriage
+
+[Launch Astriage](../../visualisations/astriage/index.html){.btn .btn-primary target="_blank"}
+
+The experiment opens in a new browser tab.
+
+## Development Status
+
+Astriage is an experimental prototype. Its interface and
+functionality may change as development continues.

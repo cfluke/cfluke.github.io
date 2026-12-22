@@ -3,6 +3,8 @@ project:
   output-dir: _site
   resources:
      - visualisations/**
+     - experiments/**
+    
 
 
 website:
@@ -22,8 +24,8 @@ website:
       - href: publications.qmd
         text: Publications
 
-      - href: visualisation.qmd
-        text: Visualisations
+      - href: experiments.qmd
+        text: Experiments
 
 
 format:

@@ -1,0 +1,39 @@
+---
+title: "AstroStomp"
+toc: false
+page-layout: full
+css: ../../experiments.css
+title-block-style: none
+---
+
+::: {.experiment-header}
+
+![](../icons/astrostomp.png){.experiment-icon width="120px"}
+
+::: {.experiment-header-text}
+
+# AstroStomp
+
+*Astronomical image processing inspired by guitar effects pedals*
+
+:::
+
+:::
+
+## Background
+
+Astronomical image processing often involves experimenting with sequences of transformations. AstroStomp explores whether an interface borrowed from guitar effects pedalboards can make those sequences more tangible and playful.
+
+## The Experiment
+
+The prototype treats image-processing operations as effects in a signal chain. Users can combine and adjust effects while exploring how different processing choices change an astronomical image.
+
+## Launch AstroStomp
+
+[Launch AstroStomp](app/index.html){.btn .btn-primary target="_blank"}
+
+The application will be linked here once its files have been added and tested on the website.
+
+## Development Status
+
+AstroStomp is an experimental prototype. Its interface and functionality may change as development continues.
