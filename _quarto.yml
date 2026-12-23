@@ -4,6 +4,7 @@ project:
   resources:
      - visualisations/**
      - experiments/**
+     - "!**/*.zip"
     
 
 
