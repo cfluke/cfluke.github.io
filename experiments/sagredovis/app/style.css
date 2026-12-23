@@ -1,0 +1,14 @@
+
+:root{color-scheme:dark;font:15px system-ui,Arial}body{margin:0;background:#101827;color:#eaf1fa}header{padding:14px 22px;background:#1b2a41;display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0}main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(310px,1fr);gap:18px;padding:18px;max-width:1450px;margin:auto}.panel{background:#1b2a41;border:1px solid #33445e;border-radius:12px;padding:14px}#view{position:relative;aspect-ratio:1.25;background:#000;overflow:hidden;touch-action:none}canvas{position:absolute;inset:0;width:100%;height:100%}#divider{position:absolute;top:0;bottom:0;width:3px;background:#f8d45b;left:50%;display:none;cursor:ew-resize;box-shadow:0 0 0 3px #f8d45b33}#divider:after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#f8d45b;color:#111;padding:7px;border-radius:20px}button,select,input{font:inherit}button{border:1px solid #6d83a6;background:#304b6b;color:white;border-radius:7px;padding:9px 12px;cursor:pointer}button:hover{background:#3f6086}button:disabled{opacity:.45}input[type=text]{width:100%;box-sizing:border-box;padding:11px;background:#101827;color:white;border:1px solid #71819b;border-radius:6px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}#log{height:390px;overflow:auto;background:#111d30;border-radius:8px;padding:10px}.msg{margin:8px 0;padding:9px;background:#263951;border-radius:8px}.user{border-left:3px solid #8bbdff}.assistant{border-left:3px solid #f8d45b}.small{color:#b9c8da;font-size:13px}#status{color:#f8d45b}select{background:#101827;color:white;padding:8px;max-width:100%;border-radius:6px}label{display:inline-flex;align-items:center;gap:5px}@media(max-width:800px){main{grid-template-columns:1fr}}
+
+/* Persistent interpreter mode indicator, independent of activity status */
+.header-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.mode-badge{display:inline-block;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.02em;border:1px solid #6d83a6;background:#203a55;color:#eaf1fa}
+.mode-badge.rules{border-color:#6ad5bd;background:#133d3a;color:#b9ffea}
+.mode-badge.gemini{border-color:#f8d45b;background:#493b1d;color:#fff0ae}
+@media(max-width:600px){header{flex-wrap:wrap;gap:10px}.header-status{justify-content:flex-start}}
+
+.mode-picker{font-size:13px;color:#eaf1fa}.mode-picker select{font-size:13px;min-width:150px}
+
+/* Keep unavailable interpreter visible but clearly disabled */
+#interpreterMode option:disabled{color:#8793a5}

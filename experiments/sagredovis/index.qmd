@@ -14,7 +14,7 @@ title-block-style: none
 
 # SagredoVis
 
-*Conversational astronomical visualisation*
+*Exploring astronomical images through conversation*
 
 :::
 
@@ -22,18 +22,74 @@ title-block-style: none
 
 ## Background
 
-SagredoVis takes its name from Sagredo, the open-minded participant in Galileo’s Dialogue Concerning the Two Chief World Systems. It explores whether conversation can replace some of the menus and controls traditionally used in astronomical visualisation.
+SagredoVis takes its name from Giovanni Francesco Sagredo,
+the open-minded participant in Galileo's *Dialogue Concerning
+the Two Chief World Systems*.
+
+The experiment explores an alternative approach to astronomical
+visualisation: rather than selecting operations through menus
+and controls, users describe what they would like to see.
+
+The central question is whether conversational interaction
+can provide a useful way to explore astronomical images.
 
 ## The Experiment
 
-The prototype allows users to describe visualisation changes in natural language, including spoken commands, and explore alternative views of astronomical images. Its emphasis is on controlled, understandable actions rather than unconstrained automation.
+SagredoVis allows users to control astronomical image
+visualisations through typed or spoken commands.
+
+Supported operations include:
+
+- Linear, logarithmic and asinh intensity scaling
+- Greyscale and alternative colour palettes
+- Contrast adjustment
+- Image smoothing
+- Relief shading
+- Comparison between image representations
+- Undo and reset
+
+The interface also provides spoken responses, selectable
+voices and an exportable conversation history.
+
+### Language interpretation
+
+SagredoVis supports two interpretation modes:
+
+**Rules mode**
+
+Uses a constrained, rule-based interpreter to recognise
+supported commands and variations in phrasing.
+
+This mode operates entirely within the browser and does
+not require an external AI service.
+
+**Gemini mode**
+
+Uses Google's Gemini language model to interpret more
+flexible natural-language requests.
+
+This mode is available in the local development version
+but is disabled in the public GitHub Pages version.
+
+Both modes use the same visualisation engine and
+permitted actions.
 
 ## Launch SagredoVis
 
-**Interactive prototype coming soon.**
+[Launch SagredoVis](app/index.html){.btn .btn-primary target="_blank"}
 
-The application will be linked here once its files have been added and tested on the website.
+The experiment opens in a new browser tab.
+
+The public demonstration operates in **Rules mode**.
+Gemini mode is visible in the interface but unavailable.
 
 ## Development Status
 
-SagredoVis is an experimental prototype. Its interface and functionality may change as development continues.
+SagredoVis is an experimental prototype.
+
+The public version demonstrates constrained conversational
+interaction rather than unrestricted natural-language
+understanding.
+
+The interface and supported commands may change as
+development continues.
