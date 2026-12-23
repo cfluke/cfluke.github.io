@@ -28,11 +28,13 @@ RiffCosmos asks what happens when a musical signal is used to perturb the initia
 
 Visitors can inspect starting particle positions, apply a musical riff to perturb them, and then initiate the evolving particle system. This is a creative visual experiment rather than a physically faithful cosmological simulation.
 
+
 ## Launch RiffCosmos
 
-**Interactive prototype coming soon.**
+[Launch RiffCosmos](app/index.html){.btn .btn-primary target="_blank"}
 
-The application will be linked here once its files have been added and tested on the website.
+The experiment opens in a new browser tab.
+
 
 ## Development Status
 
