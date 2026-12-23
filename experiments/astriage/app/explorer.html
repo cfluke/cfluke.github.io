@@ -1,9 +1,27 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>astriage | Explorer</title><link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Astriage v13 | Explorer</title><link rel="stylesheet" href="style.css"></head>
 <body>
+<header class="experiment-topbar">
+  <img src="../../icons/astriage.png" class="experiment-topbar-icon" alt="">
+  <span class="experiment-topbar-name">Astriage</span>
+  <span class="experiment-topbar-version">v13</span>
+  <button type="button" class="experiment-about-button" id="astriage-about-open" aria-haspopup="dialog">About</button>
+</header>
+
 <header class="app-header"><a class="app-name" href="index.html">astriage</a><span class="app-description">representation explorer</span><div class="header-actions"><button id="save-project" type="button">Save project</button><a href="index.html">New / Load</a></div></header>
 <main class="workspace">
 <section id="representation-tree" class="representation-tree" aria-label="Representation tree"><div id="tree-stage" class="tree-stage"><svg id="tree-edges" class="tree-edges" aria-hidden="true"></svg><div id="tree-nodes" class="tree-nodes"></div></div></section>
 <section id="inspection-area" class="inspection-area empty" aria-label="Inspection area"><div id="inspection-message" class="inspection-message">No representations selected for inspection</div><div id="inspection-row" class="inspection-row"></div></section>
 </main><footer class="app-footer"><span id="status">1 representation</span><span id="feedback">Ready</span></footer>
-<script src="storage.js"></script><script src="app.js"></script></body></html>
+<script src="storage.js"></script><script src="app.js"></script>
+<dialog id="astriage-about" class="experiment-about-dialog" aria-labelledby="astriage-about-title" aria-describedby="astriage-about-description">
+  <div class="experiment-about-heading">
+    <h2 id="astriage-about-title">Astriage <small>v13</small></h2>
+    <button type="button" id="astriage-about-close" class="experiment-about-close" aria-label="Close About dialog">&times;</button>
+  </div>
+  <p id="astriage-about-description"><em>Branching exploration of alternative astronomical image representations, preserving provenance and exploration history.</em></p>
+  <p><strong>Imagined by Christopher Fluke.</strong><br>Centre for Astrophysics &amp; Supercomputing<br>Swinburne University of Technology</p>
+  <p><strong>Programmed by Microsoft Copilot.</strong></p>
+</dialog>
+<script src="about.js"></script>
+</body></html>

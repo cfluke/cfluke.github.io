@@ -1,1 +1,1 @@
-window.SAGREDOVIS_CONFIG={publicSite:true,defaultMode:'rules'};
+window.SAGREDOVIS_CONFIG = {publicSite: true, defaultMode: 'rules'};

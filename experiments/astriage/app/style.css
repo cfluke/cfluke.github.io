@@ -803,3 +803,21 @@ body > .branch-chooser .branch-title { font-size: 15px; color: var(--text); marg
 .current-metadata .current-title strong { font-size: 14px; }
 .current-metadata .current-title span { font-size: 10px; margin-left: 6px; }
 .current-metadata .hold-reference { margin-left: auto; }
+
+/* Shared experiment identity bar, on Astriage Start and Explorer pages. */
+body{padding-top:48px!important;box-sizing:border-box}
+.experiment-topbar{position:fixed;z-index:10000;top:0;left:0;right:0;height:48px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#071831;border-bottom:1px solid #34506b;color:#e8eff7;font:14px system-ui,Arial,sans-serif}
+.experiment-topbar-icon{width:32px;height:32px;object-fit:contain;display:block;flex-shrink:0}
+.experiment-topbar-name{font-size:18px;font-weight:700;white-space:nowrap}
+.experiment-topbar-version{margin-left:auto;font-size:12px;color:#a7b7c5}
+.experiment-about-button{border:1px solid #72879d;border-radius:6px;background:#20364d;color:#e8eff7;padding:6px 12px;cursor:pointer;font:600 12px system-ui,Arial,sans-serif}
+.experiment-about-button:hover{background:#304d69}
+.experiment-about-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto;border:1px solid #54708b;border-radius:12px;background:#172635;color:#e8eff7;padding:22px;box-shadow:0 20px 60px #000a;font:14px/1.55 system-ui,Arial,sans-serif;z-index:10001}
+.experiment-about-dialog::backdrop{background:rgba(0,0,0,.72)}
+.experiment-about-dialog:not([open]){display:none}
+.experiment-about-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.experiment-about-heading h2{margin:0;font-size:22px;color:#f2cb78}
+.experiment-about-heading small{font-size:12px;font-weight:400;color:#b7c9d8}
+.experiment-about-dialog p{margin:16px 0 0}
+.experiment-about-close{border:0;background:transparent;color:#e8eff7;cursor:pointer;font-size:26px;line-height:1;padding:0 3px}
+.experiment-about-button:focus-visible,.experiment-about-close:focus-visible{outline:2px solid #f0c76b;outline-offset:2px}

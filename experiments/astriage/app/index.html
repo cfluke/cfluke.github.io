@@ -2,9 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>astriage | Start</title><link rel="stylesheet" href="style.css">
+  <title>Astriage v13 | Start</title><link rel="stylesheet" href="style.css">
 </head>
 <body class="landing-page">
+<header class="experiment-topbar">
+  <img src="../../icons/astriage.png" class="experiment-topbar-icon" alt="">
+  <span class="experiment-topbar-name">Astriage</span>
+  <span class="experiment-topbar-version">v13</span>
+  <button type="button" class="experiment-about-button" id="astriage-about-open" aria-haspopup="dialog">About</button>
+</header>
+
   <main class="landing-main">
     <h1 class="landing-brand">astriage</h1>
     <p class="landing-tagline">Astronomical image triage</p>
@@ -23,5 +30,16 @@
   </main>
   <footer class="app-footer"><span>astriage v13</span><span>Local browser application</span></footer>
   <script src="storage.js"></script><script src="landing.js"></script>
+
+<dialog id="astriage-about" class="experiment-about-dialog" aria-labelledby="astriage-about-title" aria-describedby="astriage-about-description">
+  <div class="experiment-about-heading">
+    <h2 id="astriage-about-title">Astriage <small>v13</small></h2>
+    <button type="button" id="astriage-about-close" class="experiment-about-close" aria-label="Close About dialog">&times;</button>
+  </div>
+  <p id="astriage-about-description"><em>Branching exploration of alternative astronomical image representations, preserving provenance and exploration history.</em></p>
+  <p><strong>Imagined by Christopher Fluke.</strong><br>Centre for Astrophysics &amp; Supercomputing<br>Swinburne University of Technology</p>
+  <p><strong>Programmed by Microsoft Copilot.</strong></p>
+</dialog>
+<script src="about.js"></script>
 </body>
 </html>

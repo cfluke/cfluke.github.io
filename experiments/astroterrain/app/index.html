@@ -1,6 +1,30 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relief Shading v3</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AstroTerrain v3</title><style>
 :root{color-scheme:dark;font-family:system-ui;background:#111820;color:#edf3f8}body{margin:18px auto;max-width:1500px;padding:0 12px}h1{font-size:1.4rem}p{color:#b6c5d2}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;background:#1c2935;padding:15px;border-radius:9px}.controls label{display:block;font-size:.9rem}.controls input{width:100%;accent-color:#68c4ff}.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.panel{background:#1c2935;padding:10px;border-radius:9px;min-width:0}.panel h2{font-size:1rem;margin:0 0 8px}canvas{width:100%;aspect-ratio:1;background:#070d14;display:block;touch-action:none}button{background:#31546d;color:white;border:1px solid #6b93aa;border-radius:5px;padding:7px;cursor:pointer}.hint{font-size:.8rem;color:#adbfcd}@media(max-width:950px){.views{grid-template-columns:1fr}}
-</style></head><body><h1>Astronomical Relief Shading · Prototype 3</h1><p>Synthetic radio galaxy: compare intensity, relief shading and an interactive 3D height surface. Fully offline.</p><div class="controls">
+
+/* Consistent experiment identity bar and About dialog */
+.experiment-topbar{height:48px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#071831;border-bottom:1px solid #34506b;color:#e8eff7;font:14px system-ui,Arial,sans-serif}
+.experiment-topbar-icon{width:32px;height:32px;object-fit:contain;flex-shrink:0;display:block}
+.experiment-topbar-name{font-size:18px;font-weight:700}
+.experiment-topbar-version{margin-left:auto;font-size:12px;color:#a7b7c5}
+.experiment-about-button{border:1px solid #72879d;border-radius:6px;background:#20364d;color:#e8eff7;padding:6px 12px;cursor:pointer;font:600 12px system-ui,Arial,sans-serif}
+.experiment-about-button:hover{background:#304d69}
+.experiment-about-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto;border:1px solid #54708b;border-radius:12px;background:#172635;color:#e8eff7;padding:22px;box-shadow:0 20px 60px #000a;font:14px/1.55 system-ui,Arial,sans-serif}
+.experiment-about-dialog::backdrop{background:rgba(0,0,0,.72)}
+.experiment-about-dialog:not([open]){display:none}
+.experiment-about-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.experiment-about-heading h2{margin:0;font-size:22px;color:#f2cb78}
+.experiment-about-heading small{font-size:12px;font-weight:400;color:#b7c9d8}
+.experiment-about-dialog p{margin:16px 0 0}
+.experiment-about-close{border:0;background:transparent;color:#e8eff7;cursor:pointer;font-size:26px;line-height:1;padding:0 3px}
+.experiment-about-button:focus-visible,.experiment-about-close:focus-visible{outline:2px solid #f0c76b;outline-offset:2px}
+</style></head><body>
+<header class="experiment-topbar">
+ <img src="../../icons/astroterrain.png" class="experiment-topbar-icon" alt="">
+ <span class="experiment-topbar-name">AstroTerrain</span>
+ <span class="experiment-topbar-version">v3</span>
+ <button id="astroterrain-about-open" class="experiment-about-button" type="button" aria-haspopup="dialog">About</button>
+</header>
+<p>Synthetic radio galaxy: compare intensity, relief shading and an interactive 3D height surface. Fully offline.</p><div class="controls">
 <label>Noise amplitude <output id="nv">0.10</output><input id="noise" type="range" min="0" max="0.5" step="0.01" value="0.1"></label>
 <label>Light azimuth <output id="av">315°</output><input id="az" type="range" min="0" max="360" value="315"></label>
 <label>Light altitude <output id="hv">45°</output><input id="alt" type="range" min="0" max="90" value="45"></label>
@@ -18,4 +42,12 @@ function light(){let a=+$('az').value*Math.PI/180,h=+$('alt').value*Math.PI/180;
 function shade(){let L=light(),scale=+$('ex').value*16,mix=+$('blend').value/100,im=r.createImageData(N,N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let i=y*N+x,x0=Math.max(0,x-1),x1=Math.min(N-1,x+1),y0=Math.max(0,y-1),y1=Math.min(N-1,y+1),gx=(height[y*N+x1]-height[y*N+x0])/(x1-x0||1),gy=(height[y1*N+x]-height[y0*N+x])/(y1-y0||1),nx=-gx*scale,ny=-gy*scale,nz=1,n=Math.hypot(nx,ny,nz),s=Math.min(1,.14+.95*Math.max(0,(nx*L[0]+ny*L[1]+nz*L[2])/n));shades[i]=s;let q=Math.round(255*(mix*disp[i]+(1-mix)*s)),k=i*4;im.data[k]=im.data[k+1]=im.data[k+2]=q;im.data[k+3]=255}r.putImageData(im,0,0);draw3()}
 function draw3(){const W=512,H=512,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);c.fillStyle='#070d14';c.fillRect(0,0,W,H);const project=(X,Y,Z)=>{let xr=cy*X-sy*Y,yr=sy*X+cy*Y,yy=cp*yr-sp*Z,d=sp*yr+cp*Z,f=3.8/(4.4-d);return{x:W/2+xr*W*.28*zoom*f,y:H*.56+yy*H*.28*zoom*f,d}};let pts=[],cells=[];for(let j=0;j<M;j++)for(let i=0;i<M;i++){let x=Math.round(i*(N-1)/(M-1)),y=Math.round(j*(N-1)/(M-1)),k=y*N+x;pts.push({...project((x/(N-1)-.5)*2.25,(y/(N-1)-.5)*2.25,height[k]*(+$('ex').value)*.25),v:disp[k],s:shades[k]})}for(let j=0;j<M-1;j++)for(let i=0;i<M-1;i++){let a=j*M+i,b=a+1,d=a+M,e=d+1;cells.push({ids:[a,b,e,d],depth:(pts[a].d+pts[b].d+pts[d].d+pts[e].d)/4})}cells.sort((a,b)=>a.depth-b.depth);for(let cell of cells){let pp=cell.ids.map(i=>pts[i]),v=pp.reduce((sum,p)=>sum+.5*p.v+.5*p.s,0)/4,q=Math.round(35+175*v);c.fillStyle=`rgb(${q},${Math.min(255,q+12)},${Math.min(255,q+19)})`;c.beginPath();c.moveTo(pp[0].x,pp[0].y);for(let i=1;i<4;i++)c.lineTo(pp[i].x,pp[i].y);c.closePath();c.fill();c.strokeStyle='rgba(140,192,222,.13)';c.lineWidth=.35;c.stroke()}let L=light(),a=project(0,0,0),b=project(L[0]*1.45,L[1]*1.45,L[2]*1.45);c.strokeStyle='#ffd65e';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.setLineDash([]);c.fillStyle='#ffda5e';c.beginPath();c.arc(b.x,b.y,8,0,Math.PI*2);c.fill();c.font='bold 13px system-ui';c.fillText('Light',Math.min(W-45,b.x+12),Math.max(18,b.y-10));c.fillStyle='#b9c8d6';c.fillText('Drag: orbit   Wheel: zoom',12,22)}
 function labels(){$('nv').textContent=(+$('noise').value).toFixed(2);$('av').textContent=$('az').value+'°';$('hv').textContent=$('alt').value+'°';$('ev').textContent=(+$('ex').value).toFixed(1);$('bv').textContent=$('blend').value+'%'}for(let id of ['noise','az','alt','ex','blend'])$(id).addEventListener('input',()=>{labels();id==='noise'?rebuild():shade()});$('regen').addEventListener('click',noiseGen);$('reset').addEventListener('click',()=>{yaw=-.65;pitch=.85;zoom=1.65;draw3()});cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.009;pitch=Math.max(-1.5,Math.min(2.9,pitch+(e.clientY-drag.y)*.009));drag={x:e.clientX,y:e.clientY};draw3()});for(let t of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(t,()=>drag=null);cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.6,Math.min(3.5,zoom*Math.exp(-e.deltaY*.001)));draw3()},{passive:false});noiseGen();labels();})();
-</script></body></html>
+</script>
+<dialog id="astroterrain-about" class="experiment-about-dialog" aria-labelledby="astroterrain-about-title" aria-describedby="astroterrain-about-description">
+ <div class="experiment-about-heading"><h2 id="astroterrain-about-title">AstroTerrain <small>v3</small></h2><button id="astroterrain-about-close" class="experiment-about-close" type="button" aria-label="Close About dialog">&times;</button></div>
+ <p id="astroterrain-about-description"><em>Exploring astronomical images as illuminated landscapes through relief shading.</em></p>
+ <p><strong>Imagined by Christopher Fluke.</strong><br>Centre for Astrophysics &amp; Supercomputing<br>Swinburne University of Technology</p>
+ <p><strong>Programmed by Microsoft Copilot.</strong></p>
+</dialog>
+<script src="about.js"></script>
+</body></html>
