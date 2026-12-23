@@ -1,0 +1,690 @@
+:root {
+  --background: #101317;
+  --surface: #1a2026;
+  --surface-light: #242c34;
+
+  --border: #37424d;
+  --border-strong: #526170;
+
+  --text: #e8edf2;
+  --text-muted: #929fab;
+
+  --accent: #79b8e8;
+  --root: #d4a357;
+  --edge: #607181;
+
+  --header-height: 34px;
+  --footer-height: 24px;
+
+  --node-image-size: 190px;
+  --compact-node-width: 62px;
+}
+
+
+/* ==================================================
+   Global layout
+   ================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+
+  margin: 0;
+
+  overflow: hidden;
+}
+
+
+body {
+  display: grid;
+
+  grid-template-rows:
+    var(--header-height)
+    minmax(0, 1fr)
+    minmax(0, 1fr)
+    var(--footer-height);
+
+  background: var(--background);
+  color: var(--text);
+
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+
+/* ==================================================
+   A. Header
+   ================================================== */
+
+.app-header {
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 0 12px;
+
+  border-bottom: 1px solid var(--border);
+
+  background: #15191e;
+}
+
+
+.app-name {
+  color: var(--accent);
+
+  font-size: 17px;
+  font-weight: 700;
+
+  letter-spacing: 0.02em;
+}
+
+
+.app-description {
+  color: var(--text-muted);
+
+  font-size: 12px;
+}
+
+
+/* ==================================================
+   B. Representation tree
+   ================================================== */
+
+.representation-tree {
+  position: relative;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: auto;
+
+  padding: 12px 20px 30px;
+
+  border-bottom: 1px solid var(--border);
+
+  background: #0d1013;
+}
+
+
+/*
+ * The tree flows from top to bottom.
+ * Children of a node are arranged horizontally.
+ */
+
+.tree-root {
+  display: flex;
+
+  justify-content: center;
+
+  min-width: max-content;
+}
+
+
+/* ==================================================
+   Tree branches
+   ================================================== */
+
+.tree-branch {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  min-width: max-content;
+}
+
+
+.tree-children {
+  position: relative;
+
+  display: flex;
+
+  align-items: flex-start;
+  justify-content: center;
+
+  gap: 26px;
+
+  padding-top: 24px;
+}
+
+
+/*
+ * Vertical line leaving the parent.
+ */
+
+.tree-children::before {
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+  left: 50%;
+
+  width: 1px;
+  height: 12px;
+
+  background: var(--edge);
+}
+
+
+/*
+ * Horizontal sibling connector.
+ */
+
+.tree-children.multiple-children::after {
+  content: "";
+
+  position: absolute;
+
+  top: 12px;
+  left: var(--connector-left);
+  right: var(--connector-right);
+
+  height: 1px;
+
+  background: var(--edge);
+}
+
+
+/*
+ * Vertical line entering every child.
+ */
+
+.tree-child {
+  position: relative;
+}
+
+
+.tree-child::before {
+  content: "";
+
+  position: absolute;
+
+  top: -12px;
+  left: 50%;
+
+  width: 1px;
+  height: 12px;
+
+  background: var(--edge);
+}
+
+
+/* ==================================================
+   Representation nodes
+   ================================================== */
+
+.representation-node {
+  position: relative;
+
+  flex: 0 0 auto;
+
+  padding: 5px;
+
+  border: 2px solid var(--border);
+  border-radius: 5px;
+
+  background: var(--surface);
+
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+
+.representation-node:hover {
+  border-color: var(--border-strong);
+
+  background: var(--surface-light);
+}
+
+
+.representation-node.root-node {
+  border-color: var(--root);
+}
+
+
+/*
+ * Expanded leaf or manually expanded node.
+ */
+
+.representation-node.image-node {
+  width: calc(var(--node-image-size) + 12px);
+}
+
+
+/*
+ * Internal historical node.
+ */
+
+.representation-node.compact-node {
+  width: var(--compact-node-width);
+
+  padding: 4px;
+}
+
+
+/* --------------------------------------------------
+   Node toolbar
+   -------------------------------------------------- */
+
+.node-toolbar {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 5px;
+
+  min-height: 24px;
+}
+
+
+.compact-node .node-toolbar {
+  justify-content: center;
+}
+
+
+.rep-number {
+  padding: 2px 4px;
+
+  border: 0;
+
+  background: transparent;
+  color: var(--accent);
+
+  font-size: 15px;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+
+.rep-number:hover {
+  background: #263544;
+}
+
+
+.node-actions {
+  display: flex;
+
+  gap: 4px;
+}
+
+
+.node-action {
+  padding: 2px 6px;
+
+  border: 1px solid #607d92;
+  border-radius: 3px;
+
+  background: #263544;
+  color: var(--text);
+
+  font-size: 10px;
+
+  cursor: pointer;
+}
+
+
+.node-action:hover {
+  background: #344c60;
+}
+
+
+/* --------------------------------------------------
+   Node image
+   -------------------------------------------------- */
+
+.node-image-area {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  margin-top: 4px;
+}
+
+
+.node-thumbnail {
+  display: block;
+
+  width: var(--node-image-size);
+  height: var(--node-image-size);
+
+  border: 1px solid #000;
+
+  background: #000;
+}
+
+
+/* ==================================================
+   Branch chooser
+   ================================================== */
+
+.branch-chooser {
+  position: absolute;
+
+  z-index: 20;
+
+  top: 31px;
+  right: 0;
+
+  width: 190px;
+
+  padding: 8px;
+
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+
+  background: #202830;
+
+  box-shadow:
+    0 6px 18px
+    rgba(0, 0, 0, 0.55);
+}
+
+
+.branch-chooser.hidden {
+  display: none;
+}
+
+
+.branch-title {
+  margin-bottom: 6px;
+
+  color: var(--text-muted);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+
+.transform-options {
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: 5px;
+}
+
+
+.transform-option {
+  padding: 5px 6px;
+
+  border: 1px solid #607d92;
+  border-radius: 3px;
+
+  background: #293744;
+  color: var(--text);
+
+  font-size: 11px;
+
+  cursor: pointer;
+}
+
+
+.transform-option:hover {
+  background: #3a5267;
+}
+
+
+/* --------------------------------------------------
+   Asinh parameter
+   -------------------------------------------------- */
+
+.asinh-controls {
+  display: grid;
+
+  grid-template-columns: auto 1fr;
+
+  align-items: center;
+
+  gap: 5px;
+
+  margin-top: 7px;
+}
+
+
+.asinh-controls label {
+  color: var(--text-muted);
+
+  font-size: 10px;
+}
+
+
+.asinh-controls input {
+  width: 100%;
+
+  padding: 3px 4px;
+
+  border: 1px solid var(--border);
+  border-radius: 3px;
+
+  background: #11161a;
+  color: var(--text);
+
+  font-size: 11px;
+}
+
+
+/* ==================================================
+   Hover information
+   ================================================== */
+
+.node-tooltip {
+  position: fixed;
+
+  z-index: 100;
+
+  display: none;
+
+  max-width: 300px;
+
+  padding: 7px 9px;
+
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+
+  background: #202830;
+  color: var(--text);
+
+  box-shadow:
+    0 5px 16px
+    rgba(0, 0, 0, 0.55);
+
+  pointer-events: none;
+
+  font-size: 11px;
+  line-height: 1.4;
+
+  white-space: pre-line;
+}
+
+
+.node-tooltip.visible {
+  display: block;
+}
+
+
+/* ==================================================
+   C. Inspection region
+   ================================================== */
+
+.inspection-area {
+  position: relative;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+
+  padding: 10px;
+
+  background: #13171b;
+}
+
+
+.inspection-area.empty {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+}
+
+
+.inspection-message {
+  color: var(--text-muted);
+
+  font-size: 12px;
+}
+
+
+.inspection-area:not(.empty) .inspection-message {
+  display: none;
+}
+
+
+/* --------------------------------------------------
+   Inspection row
+   -------------------------------------------------- */
+
+.inspection-row {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  width: 100%;
+  height: 100%;
+}
+
+
+/* --------------------------------------------------
+   Inspection panel
+   -------------------------------------------------- */
+
+.inspection-panel {
+  flex: 1 1 0;
+
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  max-width: calc(
+    (100vw - 50px) /
+    var(--panel-count)
+  );
+
+  height: 100%;
+
+  padding: 6px;
+
+  border: 1px solid var(--border);
+  border-radius: 5px;
+
+  background: var(--surface);
+}
+
+
+.panel-toolbar {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  min-height: 25px;
+
+  margin-bottom: 5px;
+}
+
+
+.panel-representation {
+  color: var(--accent);
+
+  font-size: 15px;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+
+.panel-representation:hover {
+  text-decoration: underline;
+}
+
+
+.panel-actions {
+  display: flex;
+
+  gap: 4px;
+}
+
+
+.panel-button {
+  padding: 2px 6px;
+
+  border: 1px solid #607d92;
+  border-radius: 3px;
+
+  background: #263544;
+  color: var(--text);
+
+  font-size: 10px;
+
+  cursor: pointer;
+}
+
+
+.panel-button:hover {
+  background: #344c60;
+}
+
+
+.inspection-image-area {
+  display: flex;
+  flex: 1;
+
+  align-items: center;
+  justify-content: center;
+
+  min-height: 0;
+
+  overflow: hidden;
+}
+
+
+.inspection-canvas {
+  display: block;
+
+  width: auto;
+  height: auto;
+
+  max-width: 100%;
+  max-height: 100%;
+
+  aspect-ratio: 1;
+
+  border: 1px solid #000;
+
+  background: #000;
+}
+
+
+/* Briefly highlight a panel already open. */
+
+.inspection-panel

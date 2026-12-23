@@ -36,4 +36,4 @@ The experiment opens in a new browser tab.
 
 ## Development Status
 
-AstroTerrain uses the relief-shading v3 prototype and remains experimental. Its interface and functionality may change as development continues.
+AstroTerrain is an experimental prototype.  Its interface and functionality may change as development continues.

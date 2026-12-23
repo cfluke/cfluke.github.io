@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>astriage</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- A. Minimal header -->
+
+  <header class="app-header">
+
+    <span class="app-name">
+      astriage
+    </span>
+
+    <span class="app-description">
+      astronomical image triage
+    </span>
+
+  </header>
+
+
+  <!-- B. Representation tree -->
+
+  <section
+    id="representation-tree"
+    class="representation-tree"
+    aria-label="Representation tree"
+  >
+  </section>
+
+
+  <!-- C. Inspection row -->
+
+  <section
+    id="inspection-area"
+    class="inspection-area empty"
+    aria-label="Inspection area"
+  >
+
+    <div
+      id="inspection-message"
+      class="inspection-message"
+    >
+      No representations selected for inspection
+    </div>
+
+    <div
+      id="inspection-row"
+      class="inspection-row"
+    >
+    </div>
+
+  </section>
+
+
+  <!-- D. Minimal footer -->
+
+  <footer class="app-footer">
+
+    <span id="status">
+      1 representation
+    </span>
+
+    <span id="feedback">
+      Ready
+    </span>
+
+  </footer>
+
+
+  <script src="app.js"></script>
+
+</body>
+</html>

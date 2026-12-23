@@ -1,0 +1,1 @@
+AstroTerrain website update. Does not contain the relief-shading v3 application; copy your already tested index.html into experiments/astroterrain/app/index.html. Existing AstroTopology directory may be removed after verification. Visual in this file was generated with Microsoft Copilot.

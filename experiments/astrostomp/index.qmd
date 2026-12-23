@@ -32,7 +32,7 @@ The prototype treats image-processing operations as effects in a signal chain. U
 
 [Launch AstroStomp](app/index.html){.btn .btn-primary target="_blank"}
 
-The application will be linked here once its files have been added and tested on the website.
+The experiment opens in a new browser tab.
 
 ## Development Status
 
