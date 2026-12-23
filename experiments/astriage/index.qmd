@@ -45,7 +45,7 @@ and compared.
 
 ## Launch Astriage
 
-[Launch Astriage](../../visualisations/astriage/index.html){.btn .btn-primary target="_blank"}
+[Launch Astriage](app/index.html){.btn .btn-primary target="_blank"}
 
 The experiment opens in a new browser tab.
 
